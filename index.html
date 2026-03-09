@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Varun Patel — Developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" />
+
+  <style>
+    :root {
+      --bg:         #050505;
+      --purple:     #9b59d4;
+      --teal:       #14b8a6;
+      --glow:       #c084fc;
+      --text:       #f5f0ff;
+      --muted:      #a085c8;
+      --faint:      #6b5a8a;
+      --border:     rgba(155,89,212,.18);
+      --border-hov: rgba(155,89,212,.55);
+      --glass:      rgba(5,5,5,.45);
+      --ease:       cubic-bezier(.4,0,.2,1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+
+    /* Hide default cursor site-wide */
+    *, a, button { cursor: none !important; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* ══════════════════════════════════
+       CUSTOM CURSOR
+    ══════════════════════════════════ */
+    #cursor {
+      position: fixed;
+      width: 20px; height: 20px;
+      border: 2px solid var(--glow);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99999;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: screen;
+      transition: width .2s, height .2s, background .2s, border-color .2s;
+    }
+    #cursor.hovering {
+      width: 44px; height: 44px;
+      background: rgba(192,132,252,.12);
+      border-color: var(--teal);
+    }
+    /* Trail dots injected by JS */
+    .cursor-dot {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99998;
+      transform: translate(-50%, -50%);
+      background: var(--glow);
+      mix-blend-mode: screen;
+    }
+
+    /* ══════════════════════════════════
+       PRELOADER
+    ══════════════════════════════════ */
+    #preloader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pl-inner { display: flex; align-items: center; gap: 2.5rem; }
+    .pl-progress { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
+    .pl-track {
+      width: 2px; height: 52vh;
+      background: rgba(255,255,255,.07);
+      border-radius: 2px; overflow: hidden; position: relative;
+    }
+    .pl-fill {
+      position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(to top, var(--teal), var(--purple), var(--glow));
+      transform: scaleY(0); transform-origin: bottom; border-radius: 2px;
+    }
+    .pl-count {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: .7rem; font-weight: 700; letter-spacing: .1em; color: var(--muted);
+      writing-mode: vertical-rl; transform: rotate(180deg);
+    }
+    .pl-img-wrap {
+      width: clamp(180px, 24vw, 320px); aspect-ratio: 3/4;
+      border-radius: 1.25rem; overflow: hidden; position: relative;
+    }
+    .pl-img-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+    .pl-img-wrap::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom, transparent 60%, rgba(5,5,5,.5));
+      pointer-events: none;
+    }
+    .pl-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: .65rem; font-weight: 600; letter-spacing: .25em;
+      text-transform: uppercase; color: var(--faint); writing-mode: vertical-rl;
+    }
+
+    /* ══════════════════════════════════
+       CANVAS — full page, always behind
+    ══════════════════════════════════ */
+    #canvasWrap {
+      position: fixed; inset: 0; z-index: 0;
+      background: var(--bg);
+      pointer-events: none;
+    }
+    #videoCanvas { display: block; width: 100%; height: 100%; }
+
+    /* Persistent dark overlay that fades in as sections appear */
+    #canvasVeil {
+      position: fixed; inset: 0; z-index: 1;
+      background: rgba(5,5,5,0);
+      pointer-events: none;
+      transition: none;
+    }
+
+    /* ══════════════════════════════════
+       HERO OVERLAY — centered
+    ══════════════════════════════════ */
+    #heroOverlay {
+      position: fixed; inset: 0; z-index: 3;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .hero-content {
+      text-align: center; max-width: 720px; padding: 0 2rem;
+      pointer-events: auto;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: .55rem;
+      font-size: .7rem; font-weight: 600; letter-spacing: .22em;
+      text-transform: uppercase; color: var(--teal);
+      margin-bottom: 1.75rem; opacity: 0;
+    }
+    .hero-eyebrow::before {
+      content: ''; display: inline-block; width: 1.5rem; height: 1px; background: var(--teal);
+    }
+    .hero-eyebrow::after {
+      content: ''; display: inline-block; width: 1.5rem; height: 1px; background: var(--teal);
+    }
+    .hero-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(2.8rem, 6vw, 7rem); font-weight: 800; line-height: 1.0;
+      margin-bottom: 1.2rem; opacity: 0;
+    }
+    .gradient-text {
+      background: linear-gradient(130deg, var(--glow), var(--teal) 80%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .hero-role {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(.95rem, 2vw, 1.45rem); font-weight: 500;
+      color: var(--muted); margin-bottom: 1.5rem; opacity: 0;
+    }
+    .hero-bio {
+      font-size: clamp(.85rem, 1.1vw, .98rem); line-height: 1.85;
+      color: var(--faint); max-width: 460px; margin: 0 auto 3.5rem; opacity: 0;
+    }
+    .hero-scroll-hint {
+      display: flex; align-items: center; justify-content: center; gap: .6rem;
+      font-size: .68rem; letter-spacing: .18em; text-transform: uppercase;
+      color: var(--faint); opacity: 0;
+    }
+    .scroll-arrow { animation: nudge 1.8s ease-in-out infinite; display: inline-block; }
+    @keyframes nudge { 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(7px); } }
+
+    /* ══════════════════════════════════
+       PAGE STRUCTURE
+    ══════════════════════════════════ */
+    #wrapper { position: relative; }
+
+    /* Hero scroll space — how long the hero stays pinned */
+    #heroSpace { height: 280vh; }
+
+    /* Sections sit on top of canvas */
+    #sections { position: relative; z-index: 5; }
+
+    /* ══════════════════════════════════
+       SHARED SECTION
+    ══════════════════════════════════ */
+    .content-section {
+      min-height: 100vh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 6rem clamp(1.5rem, 8vw, 10rem);
+      position: relative;
+    }
+    /* glass backdrop so text is readable over video */
+    .content-section::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(5,5,5,.55);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      pointer-events: none; z-index: -1;
+    }
+    .section-label {
+      font-size: .67rem; font-weight: 600; letter-spacing: .28em;
+      text-transform: uppercase; color: var(--teal); margin-bottom: .9rem; opacity: 0;
+    }
+    .section-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(2rem, 3.5vw, 3.75rem); font-weight: 800; line-height: 1.05;
+      margin-bottom: 3rem; opacity: 0;
+    }
+
+    /* ══════════════════════════════════
+       PROJECTS
+    ══════════════════════════════════ */
+    .projects-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+
+    .project-card {
+      background: rgba(13,8,24,.65);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      padding: 2rem 2rem 1.6rem;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      transition: border-color .3s var(--ease), box-shadow .35s var(--ease);
+      opacity: 0;
+      position: relative; overflow: hidden;
+    }
+    /* Initial position set in JS (from-left or from-right) */
+    .project-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--purple) 50%, transparent);
+      opacity: 0; transition: opacity .3s;
+    }
+    .project-card:hover { border-color: var(--border-hov); box-shadow: 0 28px 70px rgba(155,89,212,.14); }
+    .project-card:hover::before { opacity: 1; }
+
+    .cs-badge {
+      display: inline-flex; align-items: center; gap: .32rem;
+      background: rgba(155,89,212,.1); border: 1px solid rgba(155,89,212,.22);
+      border-radius: 100px; padding: .28rem .78rem;
+      font-size: .62rem; font-weight: 700; letter-spacing: .16em;
+      text-transform: uppercase; color: var(--purple); margin-bottom: 1.2rem;
+    }
+    .cs-badge::before {
+      content: ''; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--purple); animation: blink 1.6s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{ opacity:1; } 50%{ opacity:.25; transform:scale(.7); } }
+    .card-title { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.15rem; font-weight: 700; margin-bottom: .5rem; }
+    .card-desc  { font-size: .84rem; line-height: 1.65; color: var(--faint); }
+    .card-num {
+      position: absolute; right: 1.5rem; bottom: 1rem;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 5rem; font-weight: 800; line-height: 1;
+      color: rgba(155,89,212,.06); user-select: none; pointer-events: none;
+    }
+
+    /* ══════════════════════════════════
+       CONTACT
+    ══════════════════════════════════ */
+    .contact-tagline {
+      font-size: clamp(.85rem, 1.1vw, 1rem); line-height: 1.8; color: var(--faint);
+      max-width: 360px; margin-bottom: 3rem; opacity: 0;
+    }
+    .contact-links { display: flex; flex-direction: column; gap: .85rem; }
+    .contact-card {
+      display: flex; align-items: center; gap: 1.2rem;
+      background: rgba(13,8,24,.65); border: 1px solid var(--border);
+      border-radius: 1rem; padding: 1.2rem 1.4rem;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      transition: border-color .3s var(--ease), transform .3s var(--ease), box-shadow .3s var(--ease);
+      opacity: 0; transform: translateX(-40px);
+    }
+    .contact-card:hover { border-color: var(--border-hov); transform: translateX(10px); box-shadow: 0 0 40px rgba(155,89,212,.1); }
+    .cc-icon {
+      width: 2.5rem; height: 2.5rem; border-radius: .65rem;
+      background: rgba(155,89,212,.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; color: var(--purple); flex-shrink: 0; transition: background .3s;
+    }
+    .contact-card:hover .cc-icon { background: rgba(155,89,212,.24); }
+    .cc-info { flex: 1; }
+    .cc-label { font-size: .62rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); margin-bottom: .18rem; }
+    .cc-value { font-family: 'Plus Jakarta Sans', sans-serif; font-size: .9rem; font-weight: 600; }
+    .cc-arrow { color: var(--faint); font-size: .95rem; transition: color .3s, transform .3s; }
+    .contact-card:hover .cc-arrow { color: var(--purple); transform: translateX(4px); }
+
+    /* ══════════════════════════════════
+       SECTION PROGRESS BAR (bottom)
+    ══════════════════════════════════ */
+    #sectionProgress {
+      position: fixed; bottom: 1.75rem; left: 50%; transform: translateX(-50%);
+      z-index: 100;
+      display: flex; align-items: center; gap: .85rem;
+      background: rgba(13,8,24,.8); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 100px;
+      padding: .6rem 1.4rem;
+      opacity: 0; transition: opacity .4s;
+    }
+    #sectionProgress.visible { opacity: 1; }
+    .sp-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--faint); transition: background .35s, transform .35s, width .35s;
+      cursor: none;
+    }
+    .sp-dot.active { background: var(--teal); transform: scale(1.7); }
+    .sp-label {
+      font-size: .6rem; font-weight: 600; letter-spacing: .2em;
+      text-transform: uppercase; color: var(--muted);
+      min-width: 4.5rem; text-align: center;
+    }
+
+    /* ══════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════ */
+    @media (max-width: 768px) {
+      #heroSpace { height: 180vh; }
+      .content-section { padding: 4rem 1.5rem; }
+      .hero-title { font-size: clamp(2rem, 8vw, 3rem); }
+      .section-title { font-size: clamp(1.8rem, 6vw, 2.4rem); }
+      #cursor, .cursor-dot { display: none; }
+      *, a, button { cursor: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ CUSTOM CURSOR ══ -->
+<div id="cursor"></div>
+
+<!-- ══ PRELOADER ══ -->
+<div id="preloader">
+  <div class="pl-inner">
+    <div class="pl-progress">
+      <div class="pl-track"><div class="pl-fill" id="plFill"></div></div>
+      <div class="pl-count" id="plCount">0%</div>
+    </div>
+    <div class="pl-img-wrap"><img src="Headshot_1.jpg" alt="Varun Patel" /></div>
+    <div class="pl-name">Varun Patel</div>
+  </div>
+</div>
+
+<!-- ══ VIDEO CANVAS (fixed, full page) ══ -->
+<div id="canvasWrap">
+  <canvas id="videoCanvas"></canvas>
+</div>
+<div id="canvasVeil"></div>
+
+<!-- ══ HERO (fixed overlay, centered) ══ -->
+<div id="heroOverlay">
+  <div class="hero-content">
+    <span class="hero-eyebrow">Available for work</span>
+    <h1 class="hero-title">Hi, I'm<br><span class="gradient-text">Varun Patel</span></h1>
+    <p class="hero-role">Backend / Frontend Developer</p>
+    <p class="hero-bio">I build fast, beautiful digital experiences — from robust back-end systems to pixel-perfect interfaces that leave a lasting impression.</p>
+    <div class="hero-scroll-hint">
+      <span>Scroll to explore</span>
+      <i class="fa-solid fa-arrow-down scroll-arrow"></i>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCROLL WRAPPER ══ -->
+<div id="wrapper">
+
+  <!-- Hero scroll space (video plays + hero is visible here) -->
+  <div id="heroSpace"></div>
+
+  <!-- Sections overlay canvas -->
+  <div id="sections">
+
+    <!-- 02  PROJECTS -->
+    <section class="content-section" id="projects">
+      <span class="section-label">02 — Work</span>
+      <h2 class="section-title">Projects</h2>
+      <div class="projects-grid">
+
+        <div class="project-card" id="card1">
+          <div class="cs-badge">Coming Soon</div>
+          <div class="card-title">Project Name</div>
+          <p class="card-desc">Details coming soon — currently crafting something great.</p>
+          <div class="card-num">01</div>
+        </div>
+
+        <div class="project-card" id="card2">
+          <div class="cs-badge">Coming Soon</div>
+          <div class="card-title">Project Name</div>
+          <p class="card-desc">Details coming soon — currently crafting something great.</p>
+          <div class="card-num">02</div>
+        </div>
+
+        <div class="project-card" id="card3">
+          <div class="cs-badge">Coming Soon</div>
+          <div class="card-title">Project Name</div>
+          <p class="card-desc">Details coming soon — currently crafting something great.</p>
+          <div class="card-num">03</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 03  CONTACT -->
+    <section class="content-section" id="contact">
+      <span class="section-label">03 — Contact</span>
+      <h2 class="section-title">Let's Connect</h2>
+      <p class="contact-tagline">Got a project in mind or just want to say hello? I'd love to hear from you.</p>
+      <div class="contact-links">
+        <a href="mailto:your@email.com" class="contact-card">
+          <div class="cc-icon"><i class="fa-solid fa-envelope"></i></div>
+          <div class="cc-info"><div class="cc-label">Email</div><div class="cc-value">your@email.com</div></div>
+          <i class="fa-solid fa-arrow-right cc-arrow"></i>
+        </a>
+        <a href="https://github.com/yourusername" target="_blank" rel="noopener noreferrer" class="contact-card">
+          <div class="cc-icon"><i class="fa-brands fa-github"></i></div>
+          <div class="cc-info"><div class="cc-label">GitHub</div><div class="cc-value">github.com/yourusername</div></div>
+          <i class="fa-solid fa-arrow-right cc-arrow"></i>
+        </a>
+        <a href="https://linkedin.com/in/yourusername" target="_blank" rel="noopener noreferrer" class="contact-card">
+          <div class="cc-icon"><i class="fa-brands fa-linkedin-in"></i></div>
+          <div class="cc-info"><div class="cc-label">LinkedIn</div><div class="cc-value">linkedin.com/in/yourusername</div></div>
+          <i class="fa-solid fa-arrow-right cc-arrow"></i>
+        </a>
+      </div>
+    </section>
+
+  </div><!-- /#sections -->
+</div><!-- /#wrapper -->
+
+<!-- ══ SECTION PROGRESS BAR ══ -->
+<div id="sectionProgress">
+  <div class="sp-dot active" data-section="hero"    title="Hero"></div>
+  <div class="sp-dot"        data-section="projects" title="Projects"></div>
+  <div class="sp-dot"        data-section="contact"  title="Contact"></div>
+  <span class="sp-label" id="spLabel">Hero</span>
+</div>
+
+<!-- ══ SCRIPTS ══ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<script>
+  gsap.registerPlugin(ScrollTrigger);
+
+  /* ════════════════════════════════════════
+     CUSTOM CURSOR + TAIL
+  ════════════════════════════════════════ */
+  const cursorEl = document.getElementById('cursor');
+  const TRAIL    = 10;  // number of tail dots
+  const dots     = [];
+
+  for (let i = 0; i < TRAIL; i++) {
+    const d = document.createElement('div');
+    d.className = 'cursor-dot';
+    const size = Math.round(10 - i * 0.8);
+    d.style.cssText = `width:${size}px;height:${size}px;opacity:${(1 - i / TRAIL) * 0.65};`;
+    document.body.appendChild(d);
+    dots.push({ el: d, x: window.innerWidth / 2, y: window.innerHeight / 2 });
+  }
+
+  let mx = window.innerWidth / 2, my = window.innerHeight / 2;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    gsap.to(cursorEl, { x: mx, y: my, duration: 0.08, ease: 'none' });
+  });
+
+  /* Hover expand on interactive elements */
+  document.querySelectorAll('a, button, .sp-dot').forEach(el => {
+    el.addEventListener('mouseenter', () => cursorEl.classList.add('hovering'));
+    el.addEventListener('mouseleave', () => cursorEl.classList.remove('hovering'));
+  });
+
+  /* Trailing dots — each follows the previous with lerp */
+  gsap.ticker.add(() => {
+    let px = mx, py = my;
+    dots.forEach((dot, i) => {
+      const lerp = 0.14 - i * 0.009;
+      dot.x += (px - dot.x) * lerp;
+      dot.y += (py - dot.y) * lerp;
+      gsap.set(dot.el, { x: dot.x, y: dot.y });
+      px = dot.x; py = dot.y;
+    });
+  });
+
+  /* ════════════════════════════════════════
+     FRAME SCRUBBER
+  ════════════════════════════════════════ */
+  const TOTAL_FRAMES = 121;
+  const canvas = document.getElementById('videoCanvas');
+  const ctx    = canvas.getContext('2d');
+  const frames = new Array(TOTAL_FRAMES);
+  let   loaded = 0, curFrame = 0;
+
+  function resizeCanvas() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    drawFrame(curFrame);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function drawFrame(idx) {
+    const img = frames[idx];
+    if (!img?.complete || !img.naturalWidth) return;
+    const { width: cw, height: ch } = canvas;
+    const { naturalWidth: iw, naturalHeight: ih } = img;
+    const scale = Math.max(cw / iw, ch / ih);
+    const dw = iw * scale, dh = ih * scale;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  }
+
+  /* Load all frames; start preloader anim immediately */
+  for (let i = 0; i < TOTAL_FRAMES; i++) {
+    const img = new Image();
+    img.src = `frames/frame${String(i + 1).padStart(4, '0')}.jpg`;
+    img.onload = () => { loaded++; if (loaded === 1) drawFrame(0); };
+    frames[i] = img;
+  }
+
+  /* ════════════════════════════════════════
+     PRELOADER
+  ════════════════════════════════════════ */
+  const counter = { n: 0 };
+
+  gsap.timeline()
+    .to('#plFill', { scaleY: 1, duration: 2.5, ease: 'power2.inOut' })
+    .to(counter, {
+      n: 100, duration: 2.5, ease: 'power2.inOut',
+      onUpdate() { document.getElementById('plCount').textContent = Math.round(counter.n) + '%'; }
+    }, '<')
+    .to('.pl-progress, .pl-name', { opacity: 0, duration: 0.4, ease: 'power2.in' })
+    .to('#preloader', {
+      scale: 1.06, opacity: 0, duration: 0.85, ease: 'power2.inOut',
+      onComplete: revealMain
+    }, '-=0.05');
+
+  /* ════════════════════════════════════════
+     REVEAL + HERO ENTRANCE
+  ════════════════════════════════════════ */
+  function revealMain() {
+    document.getElementById('preloader').style.display = 'none';
+
+    gsap.set('.hero-eyebrow',     { y: 20 });
+    gsap.set('.hero-title',       { y: 60, filter: 'blur(14px)' });
+    gsap.set('.hero-role',        { y: 30 });
+    gsap.set('.hero-bio',         { y: 20 });
+    gsap.set('.hero-scroll-hint', { y: 14 });
+
+    gsap.timeline({ delay: 0.1, onComplete: initScrollTriggers })
+      .to('.hero-eyebrow',     { opacity: 1, y: 0, duration: .75, ease: 'power3.out' })
+      .to('.hero-title',       { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.15, ease: 'power3.out' }, '-=.45')
+      .to('.hero-role',        { opacity: 1, y: 0, duration: .8,  ease: 'power3.out' }, '-=.7')
+      .to('.hero-bio',         { opacity: 1, y: 0, duration: .7,  ease: 'power3.out' }, '-=.55')
+      .to('.hero-scroll-hint', { opacity: 1, y: 0, duration: .6,  ease: 'power3.out' }, '-=.45');
+  }
+
+  /* ════════════════════════════════════════
+     ALL SCROLL TRIGGERS
+  ════════════════════════════════════════ */
+  function initScrollTriggers() {
+    document.getElementById('sectionProgress').classList.add('visible');
+
+    /* ── 1. FRAME SCRUB across ENTIRE page ──
+       frames play from very top to very bottom of #wrapper */
+    ScrollTrigger.create({
+      trigger: '#wrapper',
+      start: 'top top',
+      end:   'bottom bottom',
+      scrub: true,
+      onUpdate(self) {
+        const idx = Math.round(self.progress * (TOTAL_FRAMES - 1));
+        if (idx !== curFrame) { curFrame = idx; drawFrame(idx); }
+      }
+    });
+
+    /* ── 2. Hero overlay fades out as user scrolls ── */
+    gsap.to('#heroOverlay', {
+      opacity: 0, pointerEvents: 'none',
+      scrollTrigger: {
+        trigger: '#heroSpace',
+        start: '40% top',
+        end:   '75% top',
+        scrub: 1.2,
+      }
+    });
+
+    /* ── 3. Dark veil fades in as sections appear ── */
+    gsap.to('#canvasVeil', {
+      background: 'rgba(5,5,5,0.42)',
+      scrollTrigger: {
+        trigger: '#sections',
+        start: 'top 90%',
+        end:   'top 30%',
+        scrub: true,
+      }
+    });
+
+    /* ── 4. Section labels ── */
+    gsap.utils.toArray('.section-label').forEach(el => {
+      gsap.set(el, { y: 18 });
+      gsap.to(el, { opacity: 1, y: 0, duration: .7, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 88%' } });
+    });
+
+    /* ── 5. Section titles ── */
+    gsap.utils.toArray('.section-title').forEach(el => {
+      gsap.set(el, { y: 36 });
+      gsap.to(el, { opacity: 1, y: 0, duration: .95, ease: 'power3.out',
+        scrollTrigger: { trigger: el, start: 'top 85%' } });
+    });
+
+    /* ── 6. Project cards — scrubbed parallax left/right ── */
+    const cardDirs = [-110, 110, -110]; /* left, right, left */
+    document.querySelectorAll('.project-card').forEach((card, i) => {
+      gsap.set(card, { x: cardDirs[i] });
+      gsap.to(card, {
+        opacity: 1, x: 0,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: card,
+          start: 'top 92%',
+          end:   'top 30%',
+          scrub: 1.4,   /* tied to scroll — cinematic parallax */
+        }
+      });
+    });
+
+    /* ── 7. Contact tagline ── */
+    gsap.to('.contact-tagline', {
+      opacity: 1, duration: .8, ease: 'power3.out',
+      scrollTrigger: { trigger: '.contact-tagline', start: 'top 88%' }
+    });
+
+    /* ── 8. Contact cards ── */
+    gsap.to('.contact-card', {
+      opacity: 1, x: 0, stagger: .12, duration: .85, ease: 'power3.out',
+      scrollTrigger: { trigger: '.contact-links', start: 'top 82%' }
+    });
+
+    /* ── 9. Section progress dots ── */
+    const SECTIONS = [
+      { el: '#heroSpace',  key: 'hero',     label: 'Hero' },
+      { el: '#projects',   key: 'projects', label: 'Projects' },
+      { el: '#contact',    key: 'contact',  label: 'Contact' },
+    ];
+    const dots2  = document.querySelectorAll('.sp-dot');
+    const spLbl  = document.getElementById('spLabel');
+
+    function setActive(key) {
+      dots2.forEach(d => d.classList.toggle('active', d.dataset.section === key));
+      const s = SECTIONS.find(s => s.key === key);
+      if (s) spLbl.textContent = s.label;
+    }
+
+    SECTIONS.forEach(({ el, key }) => {
+      ScrollTrigger.create({
+        trigger: el, start: 'top 55%', end: 'bottom 45%',
+        onEnter:     () => setActive(key),
+        onEnterBack: () => setActive(key),
+      });
+    });
+
+    dots2.forEach(dot => {
+      dot.addEventListener('click', () => {
+        const key = dot.dataset.section;
+        if (key === 'hero') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        document.getElementById(key)?.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  }
+</script>
+
+</body>
+</html>
